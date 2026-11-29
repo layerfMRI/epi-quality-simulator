@@ -14,7 +14,7 @@
        phase errors emerge from the data rather than being painted on.
     4. Recon by inverse DFT (partial Fourier: zero-filled), thermal noise scaled by
        B0^1.65 * voxel volume * sqrt(ADC time) * 1/g, physiological noise (Kruger & Glover).
-    5. Block-design t statistic from BOLD dR2*, tSNR, number of volumes and autocorrelation.
+    5. Block-design t statistic from BOLD dR2*, tSNR, number of volumes and runs and autocorrelation.
 -->
 <div class="epq-root" id="epq">
 <style>
@@ -37,7 +37,20 @@
 .epq-root h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
 .epq-root .epq-sub { margin: 0 0 14px; color: var(--ink2); font-size: 13px; }
 .epq-root .epq-layout { display: grid; grid-template-columns: 310px minmax(0,1fr); gap: 16px; align-items: start; }
-@media (max-width: 860px) { .epq-root .epq-layout { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  /* narrow screens: images stay pinned on top while the controls scroll underneath */
+  .epq-root { padding: 10px; }
+  .epq-root .epq-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .epq-root .epq-right { display: contents; }
+  .epq-root .epq-imgs { order: -2; position: sticky; top: 0; z-index: 3; background: var(--surface); padding: 4px 0; gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .epq-root figure { min-width: 0; }
+  .epq-root .epq-bar { order: -1; margin-bottom: 0; }
+  .epq-root figcaption { font-size: 10.5px; min-height: 0; }
+  .epq-root figcaption > span:first-child:not(:has(select)) { display: none; }
+  .epq-root figcaption select { font-size: 11px; max-width: 100%; padding: 1px 4px; }
+  .epq-root [data-out="sideCap"] { display: none; }
+  .epq-root .epq-cbar i { width: 60px; }
+}
 .epq-root .epq-controls { background: var(--page); border-radius: 8px; padding: 10px 12px; }
 .epq-root .epq-grp { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 12px 0 4px; }
 .epq-root .epq-grp:first-child { margin-top: 2px; }
@@ -58,7 +71,6 @@
 .epq-root .epq-seg button.on { background: var(--accent); color: #fff; }
 .epq-root .epq-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--ink2); margin-bottom: 8px; }
 .epq-root .epq-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-@media (max-width: 560px) { .epq-root .epq-imgs { grid-template-columns: 1fr; } }
 .epq-root figure { margin: 0; position: relative; }
 .epq-root canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; background: #000; border-radius: 6px; image-rendering: pixelated; }
 .epq-root figcaption { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--ink2); margin-top: 4px; min-height: 18px; }
@@ -76,11 +88,23 @@
 .epq-root details li { margin: 3px 0; }
 .epq-root details a { color: var(--accent); }
 .epq-root code { font-size: 12px; }
+/* app mode (index.html#app, used by the Android wrapper): images fixed, everything else in its own scroller */
+.epq-root.epq-app { height: 100vh; height: 100dvh; max-width: none; border: 0; border-radius: 0; padding: 0; display: flex; flex-direction: column; }
+.epq-app > h3, .epq-app > .epq-sub { display: none; }
+.epq-root.epq-app > .epq-imgs { position: static; flex: none; padding: 6px 8px 2px; gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; }
+.epq-app > .epq-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px 16px; border-top: 1px solid var(--border); }
+.epq-app > .epq-scroll > .epq-bar { margin-bottom: 8px; }
+@media (orientation: landscape) {
+  .epq-root.epq-app { flex-direction: row; }
+  .epq-root.epq-app > .epq-imgs { width: min(62vw, calc(200vh - 60px)); }
+  .epq-app > .epq-scroll { border-top: 0; border-left: 1px solid var(--border); }
+}
 </style>
 
 <h3>EPI protocol &#8594; image quality simulator</h3>
 <p class="epq-sub">An axial brain slice built from a real tissue segmentation, field map and visual-cortex activation map is pushed through a simulated EPI acquisition.
-Blurring, distortion, dropout, ghosts, noise and detection power follow from the protocol parameters. Change one parameter at a time and use <i>Pin</i> to compare.</p>
+Blurring, distortion, dropout, ghosts, noise and detection power follow from the protocol parameters. Change one parameter at a time and use <i>Pin</i> to compare.
+<a href="https://github.com/layerfMRI/epi-quality-simulator/releases/latest/download/epi-quality.apk">Download the Android app (APK)</a>.</p>
 
 <div class="epq-layout">
 <div class="epq-controls">
@@ -129,10 +153,11 @@ Blurring, distortion, dropout, ghosts, noise and detection power follow from the
 
   <div class="epq-grp">Experiment</div>
   <div class="epq-ctl"><label>Run length <b data-out="run"></b></label><input type="range" data-in="run" min="1" max="20" step="0.5" value="6"></div>
+  <div class="epq-ctl"><label>Runs averaged <b data-out="runs"></b></label><input type="range" data-in="runs" min="1" max="10" step="1" value="1"></div>
   <div class="epq-ctl"><label>Detection threshold t &gt; <b data-out="thr"></b></label><input type="range" data-in="thr" min="2" max="8" step="0.1" value="3.1"></div>
 </div>
 
-<div>
+<div class="epq-right">
   <div class="epq-bar">
     <span>Show
       <select data-in="view">
@@ -145,7 +170,6 @@ Blurring, distortion, dropout, ghosts, noise and detection power follow from the
         <option value="disp">displacement (mm)</option>
       </select>
     </span>
-    <label><input type="checkbox" data-in="outline" checked> true activation outline</label>
     <label><input type="checkbox" data-in="smooth"> interpolate display</label>
     <button type="button" data-act="noise">New noise</button>
     <button type="button" data-act="pin">Pin for comparison</button>
@@ -177,7 +201,7 @@ Blurring, distortion, dropout, ghosts, noise and detection power follow from the
 <li><b>EPI k-space.</b> Each acquired k<sub>y</sub> line has its own time <code>TE + k&#183;ESP/(R&#183;segments)</code>, so T2* blurring and off-resonance displacement emerge naturally. Partial Fourier is zero-filled (no POCS/homodyne). Odd/even phase errors produce N/2 ghosts; with segmentation, random shot-to-shot phases (scaled with B<sub>0</sub> and TE) add ghosting. GRAPPA/MB are modelled by their timing and noise effect (g-factor map), not by an explicit coil reconstruction; residual aliasing and slice leakage are not modelled.</li>
 <li><b>Thermal noise.</b> <code>&#963; &#8733; g / (B<sub>0</sub><sup>1.65</sup>&#183;V&#183;&#8730;T<sub>ADC</sub>)</code> (B<sub>0</sub> exponent from Pohmann et al. 2016, MRM 75:801). T<sub>ADC</sub> = acquired lines &#215; 0.8&#183;ESP (&#215; acquired partitions in 3D). Calibrated to image SNR &#8776; 70 in GM for 3T, 2 mm, R=2, TE=30 ms, TR=2 s. Minimum echo spacing grows with resolution: <code>ESP<sub>min</sub> = 0.18 + 0.64/voxel</code> ms.</li>
 <li><b>Physiological noise.</b> <code>&#963;<sub>phys</sub> = &#955;&#183;S</code>, <code>&#955; = &#8730;(&#955;<sub>0</sub>&#178; + (TE&#183;&#916;R2*<sub>phys</sub>)&#178;)</code> (Kr&#252;ger &amp; Glover 2001, MRM 46:631; Triantafyllou et al. 2005, NeuroImage 26:243). Larger in CSF/vessels; multiplied by 1.4 for 3D-EPI and by (1+0.15&#183;(segments&#8722;1)) for segmented 2D to mimic shot-to-shot fluctuations.</li>
-<li><b>BOLD &amp; detection.</b> The activation pattern comes from the supplied t map (Gaussian smoothing &#963; = 0.6 voxel). Its weight is <code>w = (t&#8722;4)/11</code>, clipped to 0&#8211;1.5, so t = 15 gives the full &#916;R2* and t &lt; 4 gives none. Full &#916;R2* is 1.5 s<sup>&#8722;1</sup> at 3T and 3.5 s<sup>&#8722;1</sup> at 7T (a strong visual stimulus), acting on the GM signal of the active part of each voxel. Pial and laminar weighting are whatever the measured map contains. Block design: <code>t = &#916;S/&#963;<sub>t</sub> &#183; &#8730;N<sub>eff</sub>/2 &#183; 0.85</code>, with <code>N<sub>eff</sub> = N(1&#8722;&#961;)/(1+&#961;)</code>, <code>&#961; = exp(&#8722;TR/0.7 s)</code>. One noise realization of the t map is thresholded and overlaid.</li>
+<li><b>BOLD &amp; detection.</b> The activation pattern comes from the supplied t map (Gaussian smoothing &#963; = 0.6 voxel). Its weight is <code>w = (t&#8722;4)/11</code>, clipped to 0&#8211;1.5, and t &lt; 4 gives none. Because the map is an average of 4 runs, its CNR is &#8730;4 = 2&#215; that of a single run, so the effect is halved: t = 15 gives half the full &#916;R2*. Full &#916;R2* is 1.5 s<sup>&#8722;1</sup> at 3T and 3.5 s<sup>&#8722;1</sup> at 7T (a strong visual stimulus), acting on the GM signal of the active part of each voxel. Pial and laminar weighting are whatever the measured map contains. Block design: <code>t = &#916;S/&#963;<sub>t</sub> &#183; &#8730;N<sub>eff</sub>/2 &#183; 0.85</code>, with <code>N<sub>eff</sub> = runs&#183;N(1&#8722;&#961;)/(1+&#961;)</code> (runs averaged in a fixed-effects sense), <code>&#961; = exp(&#8722;TR/0.7 s)</code>. One noise realization of the t map is thresholded and overlaid.</li>
 <li><b>g-factor.</b> Empirical mean g for in-plane R and slice/partition CAIPI acceleration (lower at 7T), spatially peaking in the brain centre. Values are indicative for a 32-channel head coil.</li>
 <li><b>Timing.</b> Minimum TE = excitation overhead + echoes before k-space centre &#215; ESP. Shot duration adds the remaining echoes, spoiling and (2D) fat saturation. 2D: TR<sub>min</sub> = &#8968;slices/MB&#8969; &#215; segments &#215; shot. 3D: TR<sub>min</sub> = &#8968;partitions/R<sub>z</sub>&#8969; &#215; segments &#215; shot.</li>
 </ul>
@@ -402,7 +426,7 @@ function derive(p) {
   d.msf = d.is3D ? 1.4 * (1 + 0.05 * (p.seg - 1)) : 1 + 0.15 * (p.seg - 1);
   d.nvol = Math.floor(p.run * 60 / d.TR);
   var rho = Math.exp(-d.TR / 0.7);
-  d.neff = d.nvol * (1 - rho) / (1 + rho);
+  d.neff = p.runs * d.nvol * (1 - rho) / (1 + rho);
   d.slab = d.is3D ? p.cov : d.vox;
   d.shift100 = 100 * d.espEff / 1000 * N * d.vox; // mm per 100 Hz
   d.AP = p.pe === 'AP' || p.pe === 'PA';
@@ -426,6 +450,9 @@ function derive(p) {
   if (MB > d.nz) d.warn.push('Acceleration along z limited by the number of slices/partitions.');
   return d;
 }
+
+// the reference t map is a 4-run average: per-run CNR is sqrt(4) = 2x lower than the map implies
+var ACT_SCALE = 0.5;
 
 // thermal-noise calibration: GM image SNR = 70 for 3T, 2 mm, 2D, R=2, ESP 0.55, TE 30, TR 2 s, Ernst
 var SIGK = (function () {
@@ -492,7 +519,7 @@ function assemble(p, d) {
     if (act[o] > 0) {
       // act = active fraction of the voxel (incl. pial surface); carrier = GM signal per unit fraction
       var gmS = PD.gm * ssSignal(F.T1.gm, TRm, fa) * Math.exp(-TE * R2.gm);
-      var da = act[o] * gmS * TE * dR2 * amp;
+      var da = ACT_SCALE * act[o] * gmS * TE * dR2 * amp;
       dre[o] = da * c; dim[o] = da * s;
     } else { dre[o] = dim[o] = 0; }
     for (k = 0; k < NTIS; k++) if (sigTis[k]) { var q = lam[TIS[k]] * sigTis[k] * amp; ps += q * q; }
@@ -734,24 +761,6 @@ function drawGrid(ctx, N, fill, smooth) {
   ctx.imageSmoothingEnabled = !!smooth;
   ctx.drawImage(off, 0, 0, ctx.canvas.width, ctx.canvas.height);
 }
-var outlineCache = { key: '', cv: null };
-function drawOutline(ctx, thick) {
-  var key = thick.toFixed(2);
-  if (outlineCache.key !== key) {
-    var a = fractions(thick).act, cv = document.createElement('canvas');
-    cv.width = NT; cv.height = NT;
-    var c = cv.getContext('2d'), img = c.createImageData(NT, NT), m = function (j, i) { return a[j * NT + i] > 0.08; };
-    for (var j = 1; j < NT - 1; j++) for (var i = 1; i < NT - 1; i++) {
-      if (m(j, i) && (!m(j - 1, i) || !m(j + 1, i) || !m(j, i - 1) || !m(j, i + 1))) {
-        var o = 4 * (j * NT + i); img.data[o] = 60; img.data[o + 1] = 230; img.data[o + 2] = 255; img.data[o + 3] = 200;
-      }
-    }
-    c.putImageData(img, 0, 0);
-    outlineCache = { key: key, cv: cv };
-  }
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(outlineCache.cv, 0, 0, ctx.canvas.width, ctx.canvas.height);
-}
 function drawLabels(ctx, d) {
   var W = ctx.canvas.width;
   ctx.font = '600 15px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -801,7 +810,6 @@ function renderMain() {
     cbar.innerHTML = '<span>&#8722;' + lim + '</span><i style="background:' + css(DIV) + '"></i><span>+' + lim + (view === 'b0' ? ' Hz' : ' mm') + '</span>';
     cap = view === 'b0' ? '&#916;B<sub>0</sub> after 1st-order shim' : 'Displacement along PE';
   }
-  if (p.outline) drawOutline(ctx, d.vox);
   drawLabels(ctx, d);
   $out('mainCap').innerHTML = cap + ' · ' + N + '&#215;' + N;
 }
@@ -839,7 +847,7 @@ function renderMetrics() {
     ['TR (min)', d.TR.toFixed(2) + ' s', '(' + d.TRmin.toFixed(2) + ')'],
     [d.is3D ? 'Shots/vol · TR<sub>shot</sub>' : 'Slices · excitations', d.is3D ? d.shots + '' : d.nz + '', d.is3D ? (d.TRexc * 1000).toFixed(1) + ' ms' : (d.shots) + '/TR'],
     ['Flip · Ernst (GM)', d.fa.toFixed(0) + '&#176;', d.ernst.toFixed(0) + '&#176;'],
-    ['Volumes · N<sub>eff</sub>', d.nvol + '', Math.round(d.neff) + ''],
+    ['Volumes · N<sub>eff</sub>', (p.runs > 1 ? p.runs + '&#215;' : '') + d.nvol, Math.round(d.neff) + ''],
     ['Shift per 100 Hz', d.shift100.toFixed(1) + ' mm', (d.shift100 / d.vox).toFixed(1) + ' vox'],
     ['Max displacement', fmt(m.maxShift, 1) + ' mm', Math.round(m.maxDf) + ' Hz'],
     ['T2* PSF FWHM (PE)', (d.psf * d.vox).toFixed(2) + ' mm', (d.psf / 1.207).toFixed(2) + '&#215; nominal'],
@@ -864,8 +872,8 @@ function params() {
   return {
     B0: +SEG.B0, mode: SEG.mode, vox: v('vox'), cov: v('cov'), esp: v('esp'), pf: v('pf'), pe: $in('pe').value,
     R: v('R'), MB: v('MB'), seg: v('seg'), TE: v('TE'), trAuto: $in('trAuto').checked, TR: v('TR'),
-    faAuto: $in('faAuto').checked, fa: v('fa'), ghost: v('ghost'), run: v('run'), thr: v('thr'),
-    view: $in('view').value, outline: $in('outline').checked, smooth: $in('smooth').checked
+    faAuto: $in('faAuto').checked, fa: v('fa'), ghost: v('ghost'), run: v('run'), runs: v('runs'), thr: v('thr'),
+    view: $in('view').value, smooth: $in('smooth').checked
   };
 }
 function updateLabels(p, d) {
@@ -878,7 +886,7 @@ function updateLabels(p, d) {
   set('TE', d.TE.toFixed(1) + ' ms', d.TEclamped);
   set('TR', d.TR.toFixed(2) + ' s', d.TRclamped);
   set('fa', d.fa.toFixed(0) + '&#176;');
-  set('ghost', p.ghost.toFixed(1) + '&#176;'); set('run', p.run + ' min'); set('thr', p.thr.toFixed(1));
+  set('ghost', p.ghost.toFixed(1) + '&#176;'); set('run', p.run + ' min'); set('runs', p.runs + (p.runs > 1 ? ' (' + (p.run * p.runs) + ' min)' : '')); set('thr', p.thr.toFixed(1));
   $in('TR').disabled = p.trAuto; $in('fa').disabled = p.faAuto;
   if (p.trAuto) $in('TR').value = d.TR; if (p.faAuto) $in('fa').value = Math.round(d.fa);
 }
@@ -908,8 +916,8 @@ var PRESETS = {
   hcp:      { B0: '3', mode: '2d', vox: 2,   cov: 144, esp: 0.58, pf: '1',     R: 1, MB: 8, seg: 1, TE: 33, trAuto: true, faAuto: false, fa: 52, pe: 'RL' },
   hr3:      { B0: '3', mode: '2d', vox: 1.2, cov: 60,  esp: 0.8,  pf: '0.75',  R: 3, MB: 2, seg: 1, TE: 32, trAuto: true, faAuto: true, pe: 'AP' },
   wb7:      { B0: '7', mode: '2d', vox: 1.6, cov: 120, esp: 0.65, pf: '0.75',  R: 3, MB: 3, seg: 1, TE: 22, trAuto: true, faAuto: true, pe: 'AP' },
-  lam2d:    { B0: '7', mode: '2d', vox: 0.8, cov: 24,  esp: 0.98, pf: '0.75',  R: 3, MB: 1, seg: 1, TE: 25, trAuto: true, faAuto: true, pe: 'AP' },
-  lam3d:    { B0: '7', mode: '3d', vox: 0.8, cov: 24,  esp: 0.98, pf: '0.75',  R: 3, MB: 1, seg: 1, TE: 25, trAuto: true, faAuto: true, pe: 'AP' }
+  lam2d:    { B0: '7', mode: '2d', vox: 0.8, cov: 24,  esp: 1.0,  pf: '0.75',  R: 3, MB: 1, seg: 1, TE: 25, trAuto: true, faAuto: true, pe: 'AP' },
+  lam3d:    { B0: '7', mode: '3d', vox: 0.8, cov: 24,  esp: 1.0,  pf: '0.75',  R: 3, MB: 1, seg: 1, TE: 25, trAuto: true, faAuto: true, pe: 'AP' }
 };
 function applyPreset(k) {
   var P = PRESETS[k]; if (!P) return;
@@ -924,7 +932,7 @@ function setSeg(name, v) {
   root.querySelectorAll('[data-seg="' + name + '"] button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === String(v)); });
 }
 
-var DISPLAY_ONLY = { view: 1, outline: 1, smooth: 1, side: 1 };
+var DISPLAY_ONLY = { view: 1, smooth: 1, side: 1 };
 root.querySelectorAll('[data-in]').forEach(function (el) {
   var k = el.dataset.in;
   if (k === 'preset') { el.addEventListener('change', function () { applyPreset(el.value); }); return; }
@@ -950,6 +958,17 @@ root.querySelector('[data-act="pin"]').addEventListener('click', function () {
   $in('side').value = 'pin'; renderSide();
 });
 
+// app mode: move everything except the images into one scrolling pane (no position: sticky)
+if (/(^|[#&])app\b/.test(location.hash)) {
+  var layout = root.querySelector('.epq-layout'), sc = document.createElement('div');
+  sc.className = 'epq-scroll';
+  [root.querySelector('.epq-bar'), root.querySelector('.epq-controls'), $out('metrics'), $out('warn'), root.querySelector('details')].forEach(function (n) { sc.appendChild(n); });
+  root.insertBefore(root.querySelector('.epq-imgs'), layout);
+  root.replaceChild(sc, layout);
+  root.classList.add('epq-app');
+  document.body.style.margin = document.body.style.padding = '0';
+  document.documentElement.style.overflow = document.body.style.overflow = 'hidden';
+}
 setSeg('B0', '3'); setSeg('mode', '2d');
 var ctx0 = $out('main').getContext('2d');
 ctx0.fillStyle = '#000'; ctx0.fillRect(0, 0, 512, 512);
@@ -957,7 +976,7 @@ ctx0.fillStyle = '#aaa'; ctx0.font = '14px system-ui, sans-serif'; ctx0.textAlig
 setTimeout(function () {
   decodePhantom().then(function (bytes) {
     buildPhantom(bytes);
-    $in('preset').value = 'std3'; applyPreset('std3');
+    $in('preset').value = 'hcp'; applyPreset('hcp');
   }).catch(function (e) {
     ctx0.fillStyle = '#000'; ctx0.fillRect(0, 0, 512, 512); ctx0.fillStyle = '#e88';
     ctx0.fillText('Could not decode the embedded anatomy (needs a current browser).', 256, 256);
