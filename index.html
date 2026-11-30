@@ -91,6 +91,14 @@
 .epq-root .epq-m span { display: block; font-size: 11px; color: var(--muted); }
 .epq-root .epq-m b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .epq-root .epq-m em { font-style: normal; font-size: 11px; color: var(--ink2); margin-left: 4px; }
+.epq-root .epq-imgs { position: relative; }
+.epq-root .epq-knock { position: absolute; left: 6px; right: 6px; bottom: 30px; z-index: 4; font-size: 12px; line-height: 1.35; color: #fff; background: rgba(20,30,50,.88); border-left: 3px solid #f5b400; padding: 5px 8px; border-radius: 4px; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.epq-root .epq-knock.on { opacity: 1; }
+@media (max-width: 860px) { .epq-root .epq-knock { font-size: 10.5px; bottom: 4px; padding: 4px 6px; } }
+.epq-root .epq-knock b { color: #ffd75e; }
+.epq-root .epq-why { font-size: 11px; color: var(--ink2); margin-top: 1px; }
+@keyframes epqFlash { 0% { background: #ffd75e; } 100% { background: transparent; } }
+.epq-root .epq-flash { animation: epqFlash 2.5s ease-out; border-radius: 3px; }
 .epq-root .epq-warn { color: var(--warn); font-size: 12px; margin-top: 8px; min-height: 1em; }
 .epq-root details { margin-top: 14px; font-size: 12.5px; color: var(--ink2); }
 .epq-root details summary { cursor: pointer; color: var(--ink); font-weight: 600; font-size: 13px; }
@@ -100,7 +108,7 @@
 /* app mode (index.html#app, used by the Android wrapper): images fixed, everything else in its own scroller */
 .epq-root.epq-app { height: 100vh; height: 100dvh; max-width: none; border: 0; border-radius: 0; padding: 0; display: flex; flex-direction: column; }
 .epq-app > h3, .epq-app > .epq-sub { display: none; }
-.epq-root.epq-app > .epq-imgs { position: static; flex: none; padding: 6px 8px 2px; gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; }
+.epq-root.epq-app > .epq-imgs { position: relative; flex: none; padding: 6px 8px 2px; gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; }
 .epq-app > .epq-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px 16px; border-top: 1px solid var(--border); }
 .epq-app > .epq-scroll > .epq-bar { margin-bottom: 8px; }
 @media (orientation: landscape) {
@@ -156,8 +164,8 @@ Blurring, distortion, dropout, ghosts, noise and detection power follow from the
 
   <div class="epq-grp">Contrast &amp; timing</div>
   <div class="epq-ctl"><label>TE <b data-out="TE"></b></label><input type="range" data-in="TE" min="8" max="80" step="0.5" value="30"></div>
-  <div class="epq-ctl"><label><span>TR <label style="display:inline"><input type="checkbox" data-in="trAuto" checked> min</label></span> <b data-out="TR"></b></label><input type="range" data-in="TR" min="0.3" max="6" step="0.05" value="2"></div>
-  <div class="epq-ctl"><label><span>Flip angle <label style="display:inline"><input type="checkbox" data-in="faAuto" checked> Ernst</label></span> <b data-out="fa"></b></label><input type="range" data-in="fa" min="3" max="90" step="1" value="77"></div>
+  <div class="epq-ctl"><label><span>TR <label style="display:inline"><input type="checkbox" data-in="trAuto" checked> min</label></span> <b data-out="TR"></b></label><input type="range" data-in="TR" min="0.3" max="6" step="0.05" value="2"><div class="epq-why" data-out="trWhy"></div></div>
+  <div class="epq-ctl"><label><span>Flip angle <label style="display:inline"><input type="checkbox" data-in="faAuto" checked> Ernst</label></span> <b data-out="fa"></b></label><input type="range" data-in="fa" min="3" max="90" step="1" value="77"><div class="epq-why" data-out="faWhy"></div></div>
   <div class="epq-ctl"><label>Nyquist ghost phase error <b data-out="ghost"></b></label><input type="range" data-in="ghost" min="0" max="20" step="0.5" value="2"></div>
 
   <div class="epq-grp">Experiment</div>
@@ -184,6 +192,7 @@ Blurring, distortion, dropout, ghosts, noise and detection power follow from the
     <button type="button" data-act="pin">Pin for comparison</button>
   </div>
   <div class="epq-imgs">
+    <div class="epq-knock" data-out="knock"></div>
     <figure>
       <canvas width="512" height="512" data-out="main"></canvas>
       <div class="epq-busy" data-out="busy">computing…</div>
@@ -204,15 +213,15 @@ Blurring, distortion, dropout, ghosts, noise and detection power follow from the
 <ul>
 <li><b>Anatomy.</b> Seven axial sub-slices (0.8 mm apart, &#177;2.4 mm) of a measured 0.8 mm tissue segmentation (GM, WM, CSF, fat, other tissue), resampled to the 0.78 mm truth grid (FOV 200 mm). Slices thicker than 0.8 mm average the sub-slices, so through-plane partial voluming is real. Where the acquired field of view clipped the scalp, it is mirrored from the other side. A few arteries and veins (superior sagittal sinus, cortical veins, pericallosal and MCA branches) are added in sulcal CSF so inflow can be shown.</li>
 <li><b>Fat.</b> Fat saturation leaves 4% (3T) or 10% (7T) of the fat signal. The residual fat is simulated as its own species at &#8722;3.4 ppm, so it is displaced along PE by <code>&#916;f<sub>fat</sub>&#183;shift per Hz</code> (e.g. &#8776;430 Hz at 3T, &#8776;1010 Hz at 7T) and can wrap.</li>
-<li><b>Signal.</b> Spoiled GRE steady state <code>S = PD&#183;sin&#945;(1&#8722;E1)/(1&#8722;cos&#945;&#183;E1)&#183;exp(&#8722;TE/T2*)</code> with excitation interval TR (2D) or TR/shots (3D). B<sub>1</sub><sup>+</sup> and receive profiles are smooth radial maps (strong centre brightening at 7T). Inflow: a fraction <code>v&#183;TR/slab</code> of blood is replaced each excitation (slab = slice thickness in 2D, coverage in 3D).</li>
+<li><b>Signal.</b> Spoiled GRE steady state <code>S = PD&#183;sin&#945;(1&#8722;E1)/(1&#8722;cos&#945;&#183;E1)&#183;exp(&#8722;TE/T2*)</code> with excitation interval TR (2D) or TR/shots (3D), so the Ernst-angle (T1) efficiency of 3D is included. 2D slices lose 5.5% for a non-rectangular slice profile (TBP-4 pulse with cross-talk between contiguous interleaved slices). 3D partitions have none. B<sub>1</sub><sup>+</sup> and receive profiles are smooth radial maps (strong centre brightening at 7T). Inflow: a fraction <code>v&#183;TR/slab</code> of blood is replaced each excitation (slab = slice thickness in 2D, coverage in 3D).</li>
 <li><b>Relaxation.</b> T1 from Rooney et al. 2007 (MRM 57:308), T2* GM/WM from Peters et al. 2007 (MRI 25:748); CSF, blood, fat and other-tissue values are approximate.</li>
 <li><b>Off-resonance.</b> The spatial pattern comes from the supplied field map (brain mean removed). Its amplitude is an assumption: one map unit is taken as 40 Hz at 7T, and the field scales with B<sub>0</sub> (17 Hz at 3T). In-plane gradients act through the k-space simulation. Through-plane dephasing is <code>|sinc(G<sub>z</sub>&#183;&#916;z&#183;TE)|</code>, with G<sub>z</sub> from neighbouring slices of the field map. This slice lies above the sinuses, so dropout is mild.</li>
 <li><b>EPI k-space.</b> Each acquired k<sub>y</sub> line has its own time <code>TE + k&#183;ESP/(R&#183;segments)</code>, so T2* blurring and off-resonance displacement emerge naturally. Partial Fourier is zero-filled (no POCS/homodyne). Odd/even phase errors produce N/2 ghosts; with segmentation, random shot-to-shot phases (scaled with B<sub>0</sub> and TE) add ghosting. GRAPPA/MB are modelled by their timing and noise effect (g-factor map), not by an explicit coil reconstruction; residual aliasing and slice leakage are not modelled.</li>
 <li><b>Thermal noise.</b> <code>&#963; &#8733; g / (B<sub>0</sub><sup>1.65</sup>&#183;V&#183;&#8730;T<sub>ADC</sub>)</code> (B<sub>0</sub> exponent from Pohmann et al. 2016, MRM 75:801). T<sub>ADC</sub> = acquired lines &#215; 0.8&#183;ESP (&#215; acquired partitions in 3D). Calibrated to image SNR &#8776; 70 in GM for 3T, 2 mm, R=2, TE=30 ms, TR=2 s. Minimum echo spacing grows with resolution: <code>ESP<sub>min</sub> = 0.18 + 0.64/voxel</code> ms.</li>
 <li><b>Physiological noise.</b> <code>&#963;<sub>phys</sub> = &#955;&#183;S</code>, <code>&#955; = &#8730;(&#955;<sub>0</sub>&#178; + (TE&#183;&#916;R2*<sub>phys</sub>)&#178;)</code> (Kr&#252;ger &amp; Glover 2001, MRM 46:631; Triantafyllou et al. 2005, NeuroImage 26:243). Larger in CSF/vessels; multiplied by 1.4 for 3D-EPI and by (1+0.15&#183;(segments&#8722;1)) for segmented 2D to mimic shot-to-shot fluctuations.</li>
 <li><b>BOLD &amp; detection.</b> The activation pattern comes from the supplied t map (Gaussian smoothing &#963; = 0.6 voxel). Its weight is <code>w = (t&#8722;4)/11</code>, clipped to 0&#8211;1.5, and t &lt; 4 gives none. Because the map is an average of 4 runs, its CNR is &#8730;4 = 2&#215; that of a single run, so the effect is halved: t = 15 gives half the full &#916;R2*. Full &#916;R2* is 1.5 s<sup>&#8722;1</sup> at 3T and 3.5 s<sup>&#8722;1</sup> at 7T (a strong visual stimulus), acting on the GM signal of the active part of each voxel. Pial and laminar weighting are whatever the measured map contains. Block design: <code>t = &#916;S/&#963;<sub>t</sub> &#183; &#8730;N<sub>eff</sub>/2 &#183; 0.85</code>, with <code>N<sub>eff</sub> = runs&#183;N(1&#8722;&#961;)/(1+&#961;)</code> (runs averaged in a fixed-effects sense), <code>&#961; = exp(&#8722;TR/0.7 s)</code>. One noise realization of the t map is thresholded and overlaid.</li>
-<li><b>g-factor.</b> Empirical mean g for in-plane R and slice/partition CAIPI acceleration (lower at 7T), spatially peaking in the brain centre. Values are indicative for a 32-channel head coil.</li>
-<li><b>Timing.</b> Minimum TE = excitation overhead + echoes before k-space centre &#215; ESP. Shot duration adds the remaining echoes, spoiling and (2D) fat saturation. 2D: TR<sub>min</sub> = &#8968;slices/MB&#8969; &#215; segments &#215; shot. 3D: TR<sub>min</sub> = &#8968;partitions/R<sub>z</sub>&#8969; &#215; segments &#215; shot.</li>
+<li><b>g-factor.</b> Empirical mean g for in-plane R and slice/partition CAIPI acceleration (lower at 7T), spatially peaking in the brain centre. Along the slice/partition direction, g grows as <code>1 + 14&#183;(M&#8722;1)/d&#178;</code> (&#215; 0.65 at 7T), where d (mm) is the distance between simultaneously aliased slices: coverage/MB in 2D, slab/R<sub>z</sub> in 3D. Thin slabs with high R<sub>z</sub> are therefore expensive. Calibrated so that HCP-style MB8 (slices 18 mm apart) gives g &#8776; 1.3 with blipped-CAIPI. Values are indicative for a 32-channel head coil.</li>
+<li><b>Timing.</b> Minimum TE = excitation overhead + echoes before k-space centre &#215; ESP. A 2D excitation lasts <code>4/(&#947;&#183;20 mT/m&#183;thickness)</code> (&#8805; 2 ms, &#215;(1+0.2(MB&#8722;1)) for SMS pulses), so thin slices lengthen TE and TR. The 3D slab pulse lasts 1.2 ms. Shot duration adds the remaining echoes, spoiling and (2D) fat saturation. 2D: TR<sub>min</sub> = &#8968;slices/MB&#8969; &#215; segments &#215; shot. 3D: TR<sub>min</sub> = &#8968;partitions/R<sub>z</sub>&#8969; &#215; segments &#215; shot.</li>
 </ul>
 <p>This is a teaching and protocol-planning tool. Absolute numbers are indicative; relative trends between protocols are the point.</p>
 </details>
@@ -388,7 +397,9 @@ function inflowSignal(T1, TR, fa, f) {
   return Math.sin(fa) * (f + (1 - f) * (1 - E1)) / (1 - (1 - f) * c * E1);
 }
 function gInplane(R, s) { return 1 + s * 0.03 * Math.pow(R - 1, 2.3); }
-function gSlice(M, s) { return 1 + s * 0.012 * Math.pow(M - 1, 2); }
+// slice/partition direction: harder the closer the simultaneously aliased slices are (sep in mm),
+// because neighbouring coil sensitivities barely differ over a few mm
+function gSlice(M, s, sep) { return 1 + s * 14 * (M - 1) / (sep * sep); }
 
 function derive(p) {
   var F = FIELD[p.B0], d = { warn: [] };
@@ -409,7 +420,12 @@ function derive(p) {
   d.before = (N / 2 - d.skip) / RS; d.after = (N / 2) / RS;
   d.etl = d.echoes * d.esp;
   var MB = p.MB;
-  var tExc = d.is3D ? 1.6 : 1.4 + 0.25 * MB, rfHalf = d.is3D ? 0.6 : 1.0 + 0.3 * MB, tPost = d.is3D ? 3 : 7;
+  // 2D excitation: TBP-4 pulse, slice-select gradient 20 mT/m -> duration ~ 1/thickness; SMS pulses are longer (peak B1)
+  d.Trf = d.is3D ? 1.2 : Math.max(2, 4 / (42.58 * 0.020 * p.vox)) * (1 + 0.2 * (MB - 1)); // ms
+  var tExc = d.is3D ? 1.6 : d.Trf / 2 + 0.8, rfHalf = d.is3D ? 0.6 : d.Trf / 2 + 0.2, tPost = d.is3D ? 3 : 7;
+  // signal inside the nominal slice relative to an ideal rectangular profile (TBP-4 Hamming sinc,
+  // interleaved contiguous slices, Ernst angle; Bloch steady state incl. neighbour cross-talk); 3D partitions: 1
+  d.sliceEff = d.is3D ? 1 : 0.945;
   d.TEmin = tExc + d.before * d.esp;
   d.TE = Math.max(p.TE, d.TEmin); d.TEclamped = p.TE < d.TEmin - 1e-9;
   d.Tshot = rfHalf + d.TE + d.after * d.esp + tPost;
@@ -430,7 +446,9 @@ function derive(p) {
   d.fa = p.faAuto ? d.ernst : p.fa;
   d.tadc = (d.L / p.R) * 0.8 * d.esp / 1000 * d.nzAcq;
   var gs = F.gScale, accZ = d.is3D ? d.Rz : d.MB;
-  d.gMean = gInplane(p.R, gs) * gSlice(accZ, gs) * (1 + 0.02 * gs * (p.R - 1) * (accZ - 1));
+  d.zSep = d.nz * d.vox / accZ; // mm between slices/partitions that alias onto each other
+  d.gZ = gSlice(accZ, gs, d.zSep);
+  d.gMean = Math.min(20, gInplane(p.R, gs) * d.gZ * (1 + 0.02 * gs * (p.R - 1) * (accZ - 1)));
   d.sigma = SIGK / (Math.pow(p.B0 / 3, 1.65) * d.V * Math.sqrt(d.tadc));
   d.msf = d.is3D ? 1.4 * (1 + 0.05 * (p.seg - 1)) : 1 + 0.15 * (p.seg - 1);
   d.nvol = Math.floor(p.run * 60 / d.TR);
@@ -456,6 +474,7 @@ function derive(p) {
   if (d.espClamped) d.warn.push('Echo spacing raised to the gradient-limited minimum ' + d.espMin.toFixed(2) + ' ms for ' + d.vox.toFixed(2) + ' mm.');
   if (d.TEclamped) d.warn.push('TE raised to the minimum ' + d.TEmin.toFixed(1) + ' ms.');
   if (d.TRclamped) d.warn.push('TR raised to the minimum ' + d.TRmin.toFixed(2) + ' s.');
+  if (accZ > 1 && d.gZ > 1.5) d.warn.push('Aliased ' + (d.is3D ? 'partitions' : 'slices') + ' are only ' + d.zSep.toFixed(1) + ' mm apart: coil sensitivities hardly differ over that distance (slice-direction g &#8776; ' + d.gZ.toFixed(1) + '). Use ' + (d.is3D ? 'a thicker slab or lower R<sub>z</sub>' : 'more coverage or a lower MB factor') + '.');
   if (MB > d.nz) d.warn.push('Acceleration along z limited by the number of slices/partitions.');
   return d;
 }
@@ -517,7 +536,7 @@ function assemble(p, d) {
     var df = ppm[o] * hz, Gz = gz[o] * hz;
     var drop = Math.abs(sinc(Gz * thick * TE));
     var rx = rxa + rxb * Math.min(r2n, 1.4);
-    var amp = drop * rx, ph = -TWO_PI * df * TE, c = Math.cos(ph), s = Math.sin(ph);
+    var amp = drop * rx * d.sliceEff, ph = -TWO_PI * df * TE, c = Math.cos(ph), s = Math.sin(ph);
     mre[o] = tot * amp * c; mim[o] = tot * amp * s;
     var Reff = tot > 0 ? wR / tot : 0, dec = Math.exp(-esE * Reff), pz = -TWO_PI * df * esE;
     zre[o] = dec * Math.cos(pz); zim[o] = dec * Math.sin(pz);
@@ -896,11 +915,34 @@ function updateLabels(p, d) {
   set('TR', d.TR.toFixed(2) + ' s', d.TRclamped);
   set('fa', d.fa.toFixed(0) + '&#176;');
   set('ghost', p.ghost.toFixed(1) + '&#176;'); set('run', p.run + ' min'); set('runs', p.runs + (p.runs > 1 ? ' (' + (p.run * p.runs) + ' min)' : '')); set('thr', p.thr.toFixed(1));
+  $out('trWhy').innerHTML = 'min = ' + (d.is3D ? Math.ceil(d.nz / d.Rz) + ' partitions/R<sub>z</sub>' : Math.ceil(d.nz / d.MB) + ' slice groups') + (p.seg > 1 ? ' &#215; ' + p.seg + ' segments' : '') + ' &#215; ' + d.Tshot.toFixed(0) + ' ms shot = ' + d.TRmin.toFixed(2) + ' s';
+  $out('faWhy').innerHTML = 'Ernst angle (GM) for ' + (d.is3D ? 'TR/shots = ' + (d.TRexc * 1000).toFixed(0) + ' ms' : 'TR ' + d.TR.toFixed(2) + ' s') + ': ' + d.ernst.toFixed(0) + '&#176;';
   $in('TR').disabled = p.trAuto; $in('fa').disabled = p.faAuto;
   if (p.trAuto) $in('TR').value = d.TR; if (p.faAuto) $in('fa').value = Math.round(d.fa);
 }
 
-var pending = false, needSim = true;
+var pending = false, needSim = true, lastChange = null, prevD = null, knockTimer = 0;
+var NAMES = { B0: 'B<sub>0</sub>', mode: 'acquisition mode', vox: 'voxel size', cov: 'coverage', esp: 'echo spacing', pf: 'partial Fourier', pe: 'PE direction', R: 'in-plane R', MB: 'MB/R<sub>z</sub>', seg: 'segments', TE: 'TE', TR: 'TR', fa: 'flip angle', trAuto: 'TR mode', faAuto: 'flip mode' };
+function knockOn(p, d, a) {
+  var k = lastChange, out = [], flash = [];
+  lastChange = null;
+  var el = $out('knock');
+  clearTimeout(knockTimer);
+  if (!k || !a || !NAMES[k]) { el.classList.remove('on'); return; }
+  if (d.nz !== a.nz && k !== 'cov') out.push((d.is3D ? 'partitions ' : 'slices ') + a.nz + ' &#8594; ' + d.nz + ' (to cover ' + p.cov + ' mm)');
+  if (Math.abs(d.Tshot - a.Tshot) > 0.5 && k !== 'TR') out.push('shot duration ' + a.Tshot.toFixed(0) + ' &#8594; ' + d.Tshot.toFixed(0) + ' ms');
+  if (Math.abs(d.esp - a.esp) > 0.005 && k !== 'esp') { out.push('echo spacing ' + a.esp.toFixed(2) + ' &#8594; ' + d.esp.toFixed(2) + ' ms (gradient limit)'); flash.push('esp'); }
+  if (Math.abs(d.TE - a.TE) > 0.05 && k !== 'TE') { out.push('TE ' + a.TE.toFixed(1) + ' &#8594; ' + d.TE.toFixed(1) + ' ms (minimum TE)'); flash.push('TE'); }
+  if (Math.abs(d.TR - a.TR) > 0.005 && k !== 'TR') { out.push('<b>TR ' + a.TR.toFixed(2) + ' &#8594; ' + d.TR.toFixed(2) + ' s</b> (' + (p.trAuto ? 'minimum TR follows' : 'raised to the minimum for') + ' slices &#215; shot duration)'); flash.push('TR'); }
+  if (Math.abs(d.fa - a.fa) >= 1 && k !== 'fa') { out.push('flip ' + a.fa.toFixed(0) + '&#176; &#8594; ' + d.fa.toFixed(0) + '&#176; (Ernst angle)'); flash.push('fa'); }
+  if (Math.abs(d.gMean - a.gMean) > 0.02 && k !== 'R' && k !== 'MB') out.push('mean g-factor ' + a.gMean.toFixed(2) + ' &#8594; ' + d.gMean.toFixed(2) + ' (aliased slices ' + d.zSep.toFixed(0) + ' mm apart)');
+  if (Math.abs(d.TRexc - a.TRexc) / a.TRexc > 0.02 || Math.abs(d.fa - a.fa) >= 1) out.push('&#8658; T1 weighting and tissue contrast change');
+  if (!out.length) { el.classList.remove('on'); return; }
+  el.innerHTML = 'Changing ' + NAMES[k] + ' also changed: ' + out.join(' &#183; ');
+  el.classList.add('on');
+  knockTimer = setTimeout(function () { el.classList.remove('on'); }, 2500 + 1000 * out.length);
+  flash.forEach(function (n) { var b = $out(n); b.classList.remove('epq-flash'); void b.offsetWidth; b.classList.add('epq-flash'); });
+}
 function schedule(dispOnly) {
   if (!dispOnly) needSim = true;
   if (pending) return;
@@ -911,10 +953,12 @@ function schedule(dispOnly) {
 function run() {
   pending = false;
   var p = params();
-  if (needSim || !R) simulate(p);
+  var sim = needSim || !R;
+  if (sim) simulate(p);
   else R.p = p;
   needSim = false;
   updateLabels(p, R.d);
+  if (sim) { knockOn(p, R.d, prevD); prevD = R.d; }
   renderMain(); renderSide(); renderMetrics();
   $out('busy').style.display = 'none';
 }
@@ -930,6 +974,7 @@ var PRESETS = {
 };
 function applyPreset(k) {
   var P = PRESETS[k]; if (!P) return;
+  lastChange = null; prevD = null;
   setSeg('B0', P.B0); setSeg('mode', P.mode);
   ['vox', 'cov', 'esp', 'pf', 'R', 'MB', 'seg', 'TE', 'pe'].forEach(function (n) { $in(n).value = P[n]; });
   $in('trAuto').checked = P.trAuto; if (P.TR) $in('TR').value = P.TR;
@@ -947,14 +992,14 @@ root.querySelectorAll('[data-in]').forEach(function (el) {
   if (k === 'preset') { el.addEventListener('change', function () { applyPreset(el.value); }); return; }
   if (k === 'side') { el.addEventListener('change', renderSide); return; }
   el.addEventListener(el.type === 'range' ? 'input' : 'change', function () {
-    if (!DISPLAY_ONLY[k]) $in('preset').value = '';
+    if (!DISPLAY_ONLY[k]) { $in('preset').value = ''; lastChange = k; }
     schedule(!!DISPLAY_ONLY[k]);
   });
 });
 root.querySelectorAll('[data-seg]').forEach(function (g) {
   g.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    setSeg(g.dataset.seg, b.dataset.v); $in('preset').value = ''; schedule(false);
+    setSeg(g.dataset.seg, b.dataset.v); $in('preset').value = ''; lastChange = g.dataset.seg; schedule(false);
   });
 });
 root.querySelector('[data-act="noise"]').addEventListener('click', function () { noiseSeed++; schedule(false); });
